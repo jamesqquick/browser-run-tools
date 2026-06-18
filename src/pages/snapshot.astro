@@ -1,0 +1,218 @@
+---
+import { actions } from "astro:actions";
+import Layout from "../layouts/Layout.astro";
+import "../styles/tool.css";
+
+const result = Astro.getActionResult(actions.snapshotMarkdown);
+const inputUrl = result?.data?.url ?? "";
+---
+
+<Layout title="Markdown Snapshot - Browser Run Tools" maxWidth="820px">
+  <div class="hero">
+    <a class="badge" href="https://developers.cloudflare.com/browser-run/quick-actions/snapshot/" target="_blank" rel="noopener noreferrer">Powered by Cloudflare Browser Run</a>
+    <h1>Markdown Snapshot</h1>
+    <p class="subtitle">
+      Capture any webpage as clean Markdown — perfect for feeding pages into LLMs, diffs, or docs. Uses the Browser Run <code>/snapshot</code> action with Markdown chosen as a format.
+    </p>
+  </div>
+
+  <form method="POST" action={actions.snapshotMarkdown} id="snapshot-form">
+    <div class="input-group">
+      <label for="url-input" class="sr-only">Website URL</label>
+      <input
+        id="url-input"
+        type="url"
+        name="url"
+        placeholder="https://example.com"
+        required
+        value={inputUrl}
+        autocomplete="url"
+      />
+      <button type="submit" id="submit-btn">
+        <span class="btn-text">Capture</span>
+        <svg class="btn-spinner hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v4m0 12v4m10-10h-4M6 12H2m15.07-7.07l-2.83 2.83M9.76 14.24l-2.83 2.83m12.14 0l-2.83-2.83M9.76 9.76L6.93 6.93"/>
+        </svg>
+      </button>
+    </div>
+  </form>
+
+  {result?.error && (
+    <div class="error-card">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/>
+        <line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+      <p>Failed to capture snapshot. Make sure the URL is correct and the site is publicly accessible.</p>
+    </div>
+  )}
+
+  <div class="snap-card hidden" id="skeleton-card">
+    <div class="snap-body">
+      <div class="skeleton-text skeleton-line wide"></div>
+      <div class="skeleton-text skeleton-line"></div>
+      <div class="skeleton-text skeleton-line"></div>
+      <div class="skeleton-text skeleton-line medium"></div>
+      <div class="skeleton-text skeleton-line short"></div>
+    </div>
+  </div>
+
+  {result?.data && (
+    <div class="snap-stack">
+      {result.data.screenshot && (
+        <div class="snap-card">
+          <div class="snap-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span>Screenshot</span>
+          </div>
+          <div class="snap-shot">
+            <img src={`data:image/png;base64,${result.data.screenshot}`} alt={`Screenshot of ${result.data.url}`} />
+          </div>
+        </div>
+      )}
+
+      <div class="snap-card">
+        <div class="snap-header">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/>
+          </svg>
+          <span>Markdown</span>
+          <button type="button" class="copy-btn" id="copy-btn">Copy</button>
+        </div>
+        <div class="snap-body">
+          {result.data.markdown
+            ? <pre class="markdown-output" id="markdown-output">{result.data.markdown}</pre>
+            : <p class="empty-note">No Markdown was returned for this page.</p>}
+        </div>
+      </div>
+
+      <div class="snap-footer">
+        <a class="snap-url" href={result.data.url} target="_blank" rel="noopener noreferrer">{result.data.url}</a>
+      </div>
+    </div>
+  )}
+</Layout>
+
+<script>
+  const form = document.getElementById("snapshot-form") as HTMLFormElement;
+  const btn = document.getElementById("submit-btn") as HTMLButtonElement;
+  const btnText = btn.querySelector(".btn-text") as HTMLSpanElement;
+  const btnSpinner = btn.querySelector(".btn-spinner") as SVGElement;
+  const skeletonCard = document.getElementById("skeleton-card");
+
+  form.addEventListener("submit", () => {
+    btn.disabled = true;
+    btnText.textContent = "Capturing...";
+    btnSpinner.classList.remove("hidden");
+    skeletonCard?.classList.remove("hidden");
+  });
+
+  const copyBtn = document.getElementById("copy-btn") as HTMLButtonElement | null;
+  const output = document.getElementById("markdown-output");
+  copyBtn?.addEventListener("click", async () => {
+    if (!output?.textContent) return;
+    await navigator.clipboard.writeText(output.textContent);
+    copyBtn.textContent = "Copied!";
+    setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
+  });
+</script>
+
+<style>
+  .snap-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .snap-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .snap-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #334155;
+    color: #22c55e;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .copy-btn {
+    margin-left: auto;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    background: rgba(148, 163, 184, 0.1);
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    cursor: pointer;
+    transition: color 150ms, background 150ms;
+  }
+  .copy-btn:hover { color: #f8fafc; background: rgba(148, 163, 184, 0.18); }
+
+  .snap-body { padding: 1.25rem; }
+
+  .snap-shot {
+    padding: 1rem;
+    background: #0f172a;
+  }
+  .snap-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid #334155;
+  }
+
+  .markdown-output {
+    margin: 0;
+    max-height: 480px;
+    overflow: auto;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .empty-note { color: #94a3b8; font-size: 0.9rem; }
+
+  .snap-footer {
+    padding: 0.25rem 0.25rem 0;
+  }
+  .snap-url {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    color: #22c55e;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .snap-url:hover { text-decoration: underline; }
+
+  .skeleton-text {
+    height: 1rem;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+    margin-bottom: 0.75rem;
+  }
+  .skeleton-line { width: 100%; }
+  .skeleton-line.wide { width: 95%; }
+  .skeleton-line.medium { width: 75%; }
+  .skeleton-line.short { width: 45%; margin-bottom: 0; }
+</style>
