@@ -8,8 +8,17 @@ const currentPath = Astro.url.pathname;
   <div class="navbar-inner">
     <a class="navbar-brand" href="/">Browser Run Tools</a>
 
-    <!-- Desktop: Tools dropdown -->
-    <div class="dropdown-wrapper" id="dropdown-wrapper">
+    <!-- Desktop: nav links -->
+    <div class="desktop-nav">
+      <a
+        class:list={["nav-link", { active: currentPath === "/use-cases" }]}
+        href="/use-cases"
+      >
+        Use Cases
+      </a>
+
+      <!-- Tools dropdown -->
+      <div class="dropdown-wrapper" id="dropdown-wrapper">
       <button
         class="dropdown-trigger"
         id="dropdown-trigger"
@@ -35,6 +44,7 @@ const currentPath = Astro.url.pathname;
         ))}
       </div>
     </div>
+    </div><!-- end .desktop-nav -->
 
     <!-- Mobile: Hamburger -->
     <button class="hamburger" id="hamburger" type="button" aria-label="Toggle navigation" aria-expanded="false">
@@ -48,11 +58,18 @@ const currentPath = Astro.url.pathname;
 <!-- Mobile: Full-screen overlay -->
 <div class="mobile-overlay" id="mobile-overlay">
   <div class="mobile-overlay-content">
+    <a
+      class:list={["mobile-link", { active: currentPath === "/use-cases" }]}
+      href="/use-cases"
+      style="transition-delay: 80ms"
+    >
+      Use Cases
+    </a>
     {tools.map((tool, i) => (
       <a
         class:list={["mobile-link", { active: currentPath === tool.href }]}
         href={tool.href}
-        style={`transition-delay: ${80 + i * 50}ms`}
+        style={`transition-delay: ${130 + i * 50}ms`}
       >
         {tool.label}
       </a>
@@ -165,6 +182,35 @@ const currentPath = Astro.url.pathname;
 
   .navbar-brand:hover {
     color: #22c55e;
+  }
+
+  /* ── Desktop nav group ── */
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .nav-link {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #94a3b8;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    transition: color 200ms, background 200ms;
+  }
+
+  .nav-link:hover {
+    color: #f8fafc;
+    background: rgba(248, 250, 252, 0.05);
+  }
+
+  .nav-link.active {
+    color: #22c55e;
+    background: rgba(34, 197, 94, 0.08);
   }
 
   /* ── Desktop dropdown ── */
@@ -369,7 +415,7 @@ const currentPath = Astro.url.pathname;
 
   /* ── Responsive ── */
   @media (max-width: 768px) {
-    .dropdown-wrapper {
+    .desktop-nav {
       display: none;
     }
 
